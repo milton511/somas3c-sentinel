@@ -9,6 +9,8 @@ func DefaultRegistry(s *store.Store) map[string]Adapter {
 		"httpx":  &HttpxAdapter{Store: s},
 		"ffuf":   &FfufAdapter{Store: s, Wordlist: "/usr/share/seclists/Discovery/Web-Content/raft-medium-directories.txt"},
 		"nuclei": &NucleiAdapter{Store: s, Severity: "low,medium,high,critical"},
+		"sqlmap": &SqlmapAdapter{Store: s, Level: 1, Risk: 1},
+		"dalfox": &DalfoxAdapter{Store: s},
 		"http":   &HTTPAdapter{Store: s, Signer: NoAuthSigner{}, Method: "GET", Endpoint: ""},
 	}
 }
