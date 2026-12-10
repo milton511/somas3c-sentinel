@@ -48,7 +48,7 @@ func (a *NucleiAdapter) Run(ctx context.Context, engagementID, taskID, target st
 	runCtx, cancel := context.WithTimeout(ctx, 15*time.Minute)
 	defer cancel()
 
-	cmd := exec.CommandContext(runCtx, "nuclei", "-u", target, "-severity", a.Severity, "-json", "-silent")
+	cmd := exec.CommandContext(runCtx, "nuclei", "-u", target, "-severity", a.Severity, "-j", "-silent")
 
 	var stdout, stderr strings.Builder
 	cmd.Stdout = &stdout
