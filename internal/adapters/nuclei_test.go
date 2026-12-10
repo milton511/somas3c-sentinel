@@ -20,3 +20,19 @@ func TestNucleiRejectsExec(t *testing.T) {
 		}
 	}
 }
+
+func TestNucleiNoFindingsIsSuccess(t *testing.T) {
+	a := &NucleiAdapter{}
+	result := Result{
+		Stdout:   []byte(""),
+		Stderr:   []byte(""),
+		ExitCode: 1,
+	}
+	findings, err := a.ParseFindings("eng-1", "task-1", result)
+	if err != nil {
+		t.Fatalf("ParseFindings() error = %v, want nil", err)
+	}
+	if len(findings) != 0 {
+		t.Fatalf("ParseFindings() = %d findings, want 0", len(findings))
+	}
+}

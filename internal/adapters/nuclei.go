@@ -63,6 +63,14 @@ func (a *NucleiAdapter) Run(ctx context.Context, engagementID, taskID, target st
 			return Result{}, fmt.Errorf("run nuclei: %w", err)
 		}
 	}
+	// Nuclei exits 1 when it runs successfully but finds no vulnerabilities.
+	// Treat that as success unless stderr signals a real error.
+	if exitCode == 1 {
+		lower := strings.ToLower(stderr.String())
+		if !strings.Contains(lower, "error") && !strings.Contains(lower, "fatal") {
+			exitCode = 0
+		}
+	}
 	duration := time.Since(start)
 
 	sum := sha256.Sum256([]byte(stdout.String()))
