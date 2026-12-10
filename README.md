@@ -155,6 +155,8 @@ The default registry (`internal/adapters/registry.go`) exposes these adapters:
 | `httpx` | httpx  | Probes a single URL for status code, title, and tech detection. Scope-checked before execution. |
 | `ffuf`  | ffuf   | Directory brute-force using the SecLists `raft-medium-directories.txt` wordlist. Scope-checked before execution. |
 | `nuclei`| nuclei | Template scan at `low,medium,high,critical` severity, JSON output. Scope-checked before execution. |
+| `sqlmap` | sqlmap | SQL injection probe (`--batch --smart --level 1 --risk 1`). Rejects `--os-shell`, `--os-pwn`, `--file-write`. Scope-checked before execution. |
+| `dalfox` | dalfox | Reflected XSS scan (`--silence`). Rejects `--output`, `--blind`. Scope-checked before execution. |
 | `http`  | (built-in) | Authenticated HTTP GET via a `Signer`. Scope-checked before execution. |
 
 Every adapter appends a tool-invocation record (exit code, stdout SHA-256,
