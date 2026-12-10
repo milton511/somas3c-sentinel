@@ -20,15 +20,17 @@ func main() {
 	}
 }
 
-func usage() error {
-	return errors.New(`Usage:
+const usageText = `Usage:
   sentinel-guard engagement activate --id ENGAGEMENT_ID --actor OPERATOR
   sentinel-guard engagement pause --id ENGAGEMENT_ID --actor OPERATOR
   sentinel-guard engagement close --id ENGAGEMENT_ID --actor OPERATOR
   sentinel-guard check --engagement ENGAGEMENT_ID --url https://hostname/path
   sentinel-guard fetch --engagement ENGAGEMENT_ID --url https://hostname/path [--method GET|HEAD]
 
-Database path defaults to data/sentinel.db; override with SENTINEL_DB=/path/to/file.db`)
+Database path defaults to data/sentinel.db; override with SENTINEL_DB=/path/to/file.db`
+
+func usage() error {
+	return errors.New(usageText)
 }
 
 func openStore() (*store.Store, error) {
@@ -49,6 +51,11 @@ func required(id, actor string) error {
 func run(args []string) error {
 	if len(args) == 0 {
 		return usage()
+	}
+
+	if args[0] == "--help" || args[0] == "-h" {
+		fmt.Print(usageText)
+		return nil
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
