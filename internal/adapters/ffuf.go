@@ -22,6 +22,10 @@ func (a *FfufAdapter) Name() string {
 	return "ffuf"
 }
 
+func (a *FfufAdapter) AllowedTechniques() []string {
+	return []string{"T1595", "T1083"}
+}
+
 func (a *FfufAdapter) ValidateArgs(ctx context.Context, engagementID string, args []string) error {
 	for _, arg := range args {
 		if strings.Contains(arg, "--output") || strings.Contains(arg, "-o ") || strings.Contains(arg, "../") {
@@ -74,4 +78,10 @@ func (a *FfufAdapter) Run(ctx context.Context, engagementID, taskID, target stri
 		ExitCode: exitCode,
 		Duration: duration,
 	}, nil
+}
+
+// ParseFindings returns an empty slice: ffuf is recon-only and produces no
+// structured findings.
+func (a *FfufAdapter) ParseFindings(engagementID, taskID string, result Result) ([]store.FindingInput, error) {
+	return []store.FindingInput{}, nil
 }

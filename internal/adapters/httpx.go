@@ -21,6 +21,10 @@ func (a *HttpxAdapter) Name() string {
 	return "httpx"
 }
 
+func (a *HttpxAdapter) AllowedTechniques() []string {
+	return []string{"T1595", "T1592"}
+}
+
 func (a *HttpxAdapter) ValidateArgs(ctx context.Context, engagementID string, args []string) error {
 	for _, arg := range args {
 		if strings.Contains(arg, "--output") || strings.Contains(arg, "../") {
@@ -72,4 +76,10 @@ func (a *HttpxAdapter) Run(ctx context.Context, engagementID, taskID, target str
 		ExitCode: exitCode,
 		Duration: duration,
 	}, nil
+}
+
+// ParseFindings returns an empty slice: httpx is recon-only and produces no
+// structured findings.
+func (a *HttpxAdapter) ParseFindings(engagementID, taskID string, result Result) ([]store.FindingInput, error) {
+	return []store.FindingInput{}, nil
 }

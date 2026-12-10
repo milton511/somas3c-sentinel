@@ -24,6 +24,7 @@ type Intent struct {
 	Description string `json:"description"`
 	Tool        string `json:"tool,omitempty"`
 	Target      string `json:"target,omitempty"`
+	Technique   string `json:"technique,omitempty"`
 	Priority    int    `json:"priority,omitempty"`
 }
 

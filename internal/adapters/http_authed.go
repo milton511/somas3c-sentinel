@@ -27,6 +27,10 @@ func (a *HTTPAdapter) Name() string {
 	return "http"
 }
 
+func (a *HTTPAdapter) AllowedTechniques() []string {
+	return []string{"T1190"}
+}
+
 func (a *HTTPAdapter) ValidateArgs(ctx context.Context, engagementID string, args []string) error {
 	for _, arg := range args {
 		u, err := url.Parse(arg)
@@ -98,4 +102,10 @@ func (a *HTTPAdapter) Run(ctx context.Context, engagementID, taskID, target stri
 		ExitCode: exitCode,
 		Duration: duration,
 	}, nil
+}
+
+// ParseFindings returns an empty slice: the HTTP adapter performs single
+// authenticated requests and produces no structured findings.
+func (a *HTTPAdapter) ParseFindings(engagementID, taskID string, result Result) ([]store.FindingInput, error) {
+	return []store.FindingInput{}, nil
 }

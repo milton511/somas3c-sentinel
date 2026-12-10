@@ -22,6 +22,10 @@ func (a *NmapAdapter) Name() string {
 	return "nmap"
 }
 
+func (a *NmapAdapter) AllowedTechniques() []string {
+	return []string{"T1046", "T1595"}
+}
+
 func (a *NmapAdapter) ValidateArgs(ctx context.Context, engagementID string, args []string) error {
 	for _, arg := range args {
 		if strings.Contains(arg, "--script") || strings.Contains(arg, "-oN") || strings.Contains(arg, "../") {
@@ -70,4 +74,10 @@ func (a *NmapAdapter) Run(ctx context.Context, engagementID, taskID, target stri
 		ExitCode: exitCode,
 		Duration: duration,
 	}, nil
+}
+
+// ParseFindings returns an empty slice: nmap is recon-only and produces no
+// structured findings.
+func (a *NmapAdapter) ParseFindings(engagementID, taskID string, result Result) ([]store.FindingInput, error) {
+	return []store.FindingInput{}, nil
 }

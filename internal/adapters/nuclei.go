@@ -1,9 +1,11 @@
 package adapters
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -20,6 +22,10 @@ type NucleiAdapter struct {
 
 func (a *NucleiAdapter) Name() string {
 	return "nuclei"
+}
+
+func (a *NucleiAdapter) AllowedTechniques() []string {
+	return []string{"T1595", "T1190", "T1590"}
 }
 
 func (a *NucleiAdapter) ValidateArgs(ctx context.Context, engagementID string, args []string) error {
@@ -73,4 +79,38 @@ func (a *NucleiAdapter) Run(ctx context.Context, engagementID, taskID, target st
 		ExitCode: exitCode,
 		Duration: duration,
 	}, nil
+}
+
+// nucleiFinding is the subset of a nuclei JSON result line this adapter maps.
+type nucleiFinding struct {
+	Info struct {
+		Name          string `json:"name"`
+		Severity      string `json:"severity"`
+		Description   string `json:"description"`
+		Classification struct {
+			CWE string `json:"cwe"`
+		} `json:"classification"`
+	} `json:"info"`
+}
+
+// ParseFindings decodes each nuclei JSON line from result.Stdout into a
+// FindingInput. Blank lines are skipped; a malformed line is an error.
+func (a *NucleiAdapter) ParseFindings(engagementID, taskID string, result Result) ([]store.FindingInput, error) {
+	var findings []store.FindingInput
+	decoder := json.NewDecoder(bytes.NewReader(result.Stdout))
+	for decoder.More() {
+		var line nucleiFinding
+		if err := decoder.Decode(&line); err != nil {
+			return nil, fmt.Errorf("nuclei: parse finding: %w", err)
+		}
+		findings = append(findings, store.FindingInput{
+			EngagementID: engagementID,
+			TaskID:       taskID,
+			Title:        line.Info.Name,
+			Description:  line.Info.Description,
+			Severity:     line.Info.Severity,
+			CWE:          line.Info.Classification.CWE,
+		})
+	}
+	return findings, nil
 }

@@ -54,6 +54,11 @@ func (r *Runner) Run(ctx context.Context, engagementID string, initialFindingsJS
 				continue
 			}
 
+			if intent.Technique != "" && !adapters.TechniqueAllowed(adapter, intent.Technique) {
+				log.Printf("runner: technique %q not allowed by adapter %q (intent %q); skipping", intent.Technique, intent.Tool, intent.Description)
+				continue
+			}
+
 			result, err := adapter.Run(ctx, engagementID, intent.ID, intent.Target, nil)
 			if err != nil {
 				return fmt.Errorf("run tool %q for intent %q: %w", intent.Tool, intent.ID, err)
