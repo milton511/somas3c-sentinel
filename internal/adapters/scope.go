@@ -14,6 +14,9 @@ import (
 // validation: a literal IP must match an approved ip/cidr entry on the same
 // port, and a hostname must match an approved domain entry on the same port.
 func targetInApprovedScope(target string, scopes []store.ApprovedScope) bool {
+	if !strings.Contains(target, "://") {
+		target = "https://" + target
+	}
 	u, err := url.Parse(target)
 	if err != nil {
 		return false
