@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 
 	"somas3c-sentinel/internal/adapters"
 	"somas3c-sentinel/internal/planner"
@@ -60,12 +61,22 @@ func (r *Runner) Run(ctx context.Context, engagementID string, initialFindingsJS
 				continue
 			}
 
-			result, err := adapter.Run(ctx, engagementID, intent.ID, intent.Target, nil)
-			if err != nil {
-				return fmt.Errorf("run tool %q for intent %q: %w", intent.Tool, intent.ID, err)
+			taskID := intent.ID
+			if taskID == "" {
+				created, err := r.ensureTask(ctx, engagementID, intent.Description)
+				if err != nil {
+					log.Printf("runner: skipping intent %q: ensure task: %v", intent.Description, err)
+					continue
+				}
+				taskID = created
 			}
 
-			if err := r.recordFindings(ctx, adapter, engagementID, intent.ID, result); err != nil {
+			result, err := adapter.Run(ctx, engagementID, taskID, intent.Target, nil)
+			if err != nil {
+				return fmt.Errorf("run tool %q for intent %q: %w", intent.Tool, taskID, err)
+			}
+
+			if err := r.recordFindings(ctx, adapter, engagementID, taskID, result); err != nil {
 				return err
 			}
 
@@ -88,6 +99,58 @@ func (r *Runner) Run(ctx context.Context, engagementID string, initialFindingsJS
 		}
 	}
 	return nil
+}
+
+// ensureTask creates a store task for an intent that did not arrive with a
+// task ID. It resolves the engagement's active approved authorization and
+// approved scope assets, then records a validation-phase task whose title is
+// the intent description truncated to 200 characters.
+func (r *Runner) ensureTask(ctx context.Context, engagementID, description string) (string, error) {
+	if r.Store == nil {
+		return "", errors.New("runner has no store to create a task")
+	}
+
+	authorizationID, err := r.Store.LoadApprovedAuthorizationID(ctx, engagementID)
+	if err != nil {
+		return "", fmt.Errorf("load approved authorization: %w", err)
+	}
+
+	scopeAssetIDs, err := r.Store.LoadApprovedScopeAssetIDs(ctx, engagementID)
+	if err != nil {
+		return "", fmt.Errorf("load approved scope assets: %w", err)
+	}
+	if len(scopeAssetIDs) == 0 {
+		return "", errors.New("engagement has no approved scope assets")
+	}
+
+	title := truncateTitle(description)
+
+	taskID, err := r.Store.CreateTask(ctx, "runner", store.TaskInput{
+		EngagementID:    engagementID,
+		AuthorizationID: authorizationID,
+		Title:           title,
+		Phase:           "validation",
+		Priority:        50,
+		ScopeAssetIDs:   scopeAssetIDs,
+	})
+	if err != nil {
+		return "", fmt.Errorf("create task: %w", err)
+	}
+	return taskID, nil
+}
+
+// truncateTitle caps a task title at 200 characters, falling back to a stable
+// placeholder when the description is empty so the store's non-empty title
+// check is satisfied.
+func truncateTitle(description string) string {
+	title := strings.TrimSpace(description)
+	if title == "" {
+		title = "runner intent"
+	}
+	if len(title) > 200 {
+		title = title[:200]
+	}
+	return title
 }
 
 // recordFindings parses the tool result into structured findings and records

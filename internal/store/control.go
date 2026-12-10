@@ -401,6 +401,72 @@ func (s *Store) RevokeAuthorization(
 	return nil
 }
 
+// LoadApprovedAuthorizationID returns the ID of the engagement's currently
+// active approved authorization, selecting the one with the latest expiry. It
+// returns an error when no such authorization exists.
+func (s *Store) LoadApprovedAuthorizationID(
+	ctx context.Context,
+	engagementID string,
+) (string, error) {
+	if err := requireText("engagement ID", engagementID); err != nil {
+		return "", err
+	}
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return "", fmt.Errorf("begin authorization read: %w", err)
+	}
+	defer tx.Rollback()
+
+	now := time.Now().UTC()
+	rows, err := tx.QueryContext(ctx, `
+		SELECT id, starts_at, expires_at
+		FROM authorizations
+		WHERE engagement_id = ?
+		  AND status = 'approved'
+	`, engagementID)
+	if err != nil {
+		return "", fmt.Errorf("query approved authorizations: %w", err)
+	}
+	defer rows.Close()
+
+	var selectedID string
+	var latestExpiry time.Time
+	found := false
+
+	for rows.Next() {
+		var id, startsRaw, expiresRaw string
+		if err := rows.Scan(&id, &startsRaw, &expiresRaw); err != nil {
+			return "", fmt.Errorf("read authorization row: %w", err)
+		}
+
+		startsAt, err := time.Parse(time.RFC3339Nano, startsRaw)
+		if err != nil {
+			return "", fmt.Errorf("invalid authorization start timestamp: %w", err)
+		}
+		expiresAt, err := time.Parse(time.RFC3339Nano, expiresRaw)
+		if err != nil {
+			return "", fmt.Errorf("invalid authorization expiry timestamp: %w", err)
+		}
+
+		if !now.Before(startsAt) && now.Before(expiresAt) {
+			if !found || expiresAt.After(latestExpiry) {
+				latestExpiry = expiresAt
+				selectedID = id
+				found = true
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return "", fmt.Errorf("iterate approved authorizations: %w", err)
+	}
+
+	if !found {
+		return "", errors.New("no active approved authorization for engagement")
+	}
+	return selectedID, nil
+}
+
 // activeAuthorizationExpiryTx evaluates authorization timestamps as
 // parsed instants. RFC3339Nano strings must never be compared lexicographically
 // because their fractional-second precision is variable.
@@ -798,6 +864,42 @@ func (s *Store) RevokeScopeAsset(
 		return fmt.Errorf("commit scope revocation: %w", err)
 	}
 	return nil
+}
+
+// LoadApprovedScopeAssetIDs returns the IDs of every approved scope asset
+// belonging to the engagement, sorted for determinism.
+func (s *Store) LoadApprovedScopeAssetIDs(
+	ctx context.Context,
+	engagementID string,
+) ([]string, error) {
+	if err := requireText("engagement ID", engagementID); err != nil {
+		return nil, err
+	}
+
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT id
+		FROM scope_assets
+		WHERE engagement_id = ?
+		  AND status = 'approved'
+		ORDER BY id
+	`, engagementID)
+	if err != nil {
+		return nil, fmt.Errorf("query approved scope assets: %w", err)
+	}
+	defer rows.Close()
+
+	ids := make([]string, 0)
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("read scope asset row: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate approved scope assets: %w", err)
+	}
+	return ids, nil
 }
 
 // VerifyAuditChain checks the global event sequence and every event digest.
