@@ -94,6 +94,7 @@ type nucleiFinding struct {
 		Name          string `json:"name"`
 		Severity      string `json:"severity"`
 		Description   string `json:"description"`
+		Tags          []string `json:"tags"`
 		Classification struct {
 			CWE string `json:"cwe"`
 		} `json:"classification"`
@@ -114,13 +115,18 @@ func (a *NucleiAdapter) ParseFindings(engagementID, taskID string, result Result
 		if err := json.Unmarshal([]byte(line), &f); err != nil {
 			return nil, fmt.Errorf("nuclei: parse finding: %w", err)
 		}
+		class := "unknown"
+		if len(f.Info.Tags) > 0 {
+			class = f.Info.Tags[0]
+		}
 		findings = append(findings, store.FindingInput{
-			EngagementID: engagementID,
-			TaskID:       taskID,
-			Title:        f.Info.Name,
-			Description:  f.Info.Description,
-			Severity:     f.Info.Severity,
-			CWE:          f.Info.Classification.CWE,
+			EngagementID:       engagementID,
+			TaskID:             taskID,
+			Title:              f.Info.Name,
+			Description:        f.Info.Description,
+			VulnerabilityClass: class,
+			Severity:           f.Info.Severity,
+			CWE:                f.Info.Classification.CWE,
 		})
 	}
 	return findings, nil
