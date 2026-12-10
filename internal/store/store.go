@@ -478,3 +478,15 @@ func (s *Store) AppendToolAudit(
 	}
 	return nil
 }
+
+// LoadApprovedScopesForEngagement returns the approved scope for an engagement.
+// Every adapter MUST call this before executing a tool against a target.
+func (s *Store) LoadApprovedScopesForEngagement(ctx context.Context, engagementID string) ([]ApprovedScope, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("begin scope read: %w", err)
+	}
+	defer tx.Rollback()
+
+	return loadApprovedScopes(ctx, tx, engagementID)
+}

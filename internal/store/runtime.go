@@ -513,3 +513,22 @@ func (s *Store) AuthorizeURL(
 		ValidUntil:   timestamp(planExpiry),
 	}, nil
 }
+
+// ApprovedScope is the exported view of an approved scope entry, for use by
+// packages outside internal/store (adapters, CLI).
+type ApprovedScope = approvedScope
+
+// Kind returns the scope entry kind ("domain", "ip", or "cidr").
+func (s approvedScope) Kind() string { return s.kind }
+
+// Value returns the canonical scope value (hostname, IP, or CIDR).
+func (s approvedScope) Value() string { return s.value }
+
+// Ports returns the approved TCP ports for this scope entry.
+func (s approvedScope) Ports() []int {
+	out := make([]int, 0, len(s.ports))
+	for p := range s.ports {
+		out = append(out, p)
+	}
+	return out
+}
