@@ -20,6 +20,7 @@ import (
 
 // Intent is a single planned action the supervisor should consider next.
 type Intent struct {
+	ID          string `json:"id,omitempty"`
 	Description string `json:"description"`
 	Tool        string `json:"tool,omitempty"`
 	Target      string `json:"target,omitempty"`
