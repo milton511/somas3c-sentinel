@@ -186,3 +186,16 @@ validates URL syntax, authorization, expiry, hostname/IP/CIDR scope, and
 ports; it does not perform DNS resolution, redirect handling, or network-level
 egress enforcement. See `docs/SECURITY-BOUNDARIES.md` for the full list of
 boundaries and the current implementation limitation.
+
+
+## First successful run
+
+After `docker compose up -d` and seeding an engagement with approved scope, the loop produces audit rows like these:
+
+```
+tool.audit|nmap|succeeded|2026-12-10 16:42:33
+tool.audit|httpx|succeeded|2026-12-10 16:42:34
+tool.audit|nuclei|succeeded|2026-12-10 16:42:34
+```
+
+Each row is one tool invocation under the engagement approved scope. `succeeded` means the tool ran and returned zero or more findings.
