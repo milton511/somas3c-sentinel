@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 
@@ -64,6 +65,10 @@ func (r *Runner) Run(ctx context.Context, engagementID string, initialFindingsJS
 				return fmt.Errorf("run tool %q for intent %q: %w", intent.Tool, intent.ID, err)
 			}
 
+			if err := r.recordFindings(ctx, adapter, engagementID, intent.ID, result); err != nil {
+				return err
+			}
+
 			summary, err := json.Marshal(map[string]any{
 				"tool":       intent.Tool,
 				"target":     intent.Target,
@@ -81,6 +86,52 @@ func (r *Runner) Run(ctx context.Context, engagementID string, initialFindingsJS
 				return fmt.Errorf("append result summary for tool %q: %w", intent.Tool, err)
 			}
 		}
+	}
+	return nil
+}
+
+// recordFindings parses the tool result into structured findings and records
+// each one in the store. A finding whose task does not exist is skipped with a
+// logged warning rather than failing the run.
+func (r *Runner) recordFindings(
+	ctx context.Context,
+	adapter adapters.Adapter,
+	engagementID, taskID string,
+	result adapters.Result,
+) error {
+	if r.Store == nil {
+		return nil
+	}
+
+	findings, err := adapter.ParseFindings(engagementID, taskID, result)
+	if err != nil {
+		return fmt.Errorf("parse findings for tool %q: %w", adapter.Name(), err)
+	}
+
+	for _, in := range findings {
+		findingID, err := r.Store.CreateFinding(ctx, store.CreateFindingInput{
+			ActorID:            "runner",
+			EngagementID:       in.EngagementID,
+			TaskID:             in.TaskID,
+			AssetID:            in.AssetID,
+			HypothesisID:       in.HypothesisID,
+			Title:              in.Title,
+			Description:        in.Description,
+			VulnerabilityClass: in.VulnerabilityClass,
+			Severity:           in.Severity,
+			Confidence:         in.Confidence,
+			CWE:                in.CWE,
+			CVSSVector:         in.CVSSVector,
+			Remediation:        in.Remediation,
+		})
+		if err != nil {
+			if errors.Is(err, store.ErrTaskNotFound) {
+				log.Printf("runner: skipping finding %q for task %q: task does not exist", in.Title, in.TaskID)
+				continue
+			}
+			return fmt.Errorf("create finding %q for tool %q: %w", in.Title, adapter.Name(), err)
+		}
+		log.Printf("runner: created finding %s for tool %q (task %s)", findingID, adapter.Name(), in.TaskID)
 	}
 	return nil
 }

@@ -30,6 +30,11 @@ const (
 	maxRetestNotes        = 10000
 )
 
+// ErrTaskNotFound is returned when a finding references a task that does not
+// exist for the given engagement. Callers that tolerate missing tasks (such as
+// the runner's finding-recording loop) can detect it with errors.Is.
+var ErrTaskNotFound = errors.New("task not found for this engagement")
+
 type taskContext struct {
 	ID              string
 	EngagementID    string
@@ -67,7 +72,7 @@ func loadTaskContextTx(
 		&task.Phase,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
-		return task, errors.New("task not found for this engagement")
+		return task, ErrTaskNotFound
 	}
 	if err != nil {
 		return task, fmt.Errorf("read task context: %w", err)

@@ -72,12 +72,18 @@ type CreateFindingInput struct {
 // FindingInput is a parsed, tool-derived finding ready to be recorded against
 // an engagement and task. Adapters produce these from raw tool output.
 type FindingInput struct {
-	EngagementID string
-	TaskID       string
-	Title        string
-	Description  string
-	Severity     string
-	CWE          string
+	EngagementID       string
+	TaskID             string
+	AssetID            string
+	HypothesisID       string
+	Title              string
+	Description        string
+	VulnerabilityClass string
+	Severity           string
+	Confidence         float64
+	CWE                string
+	CVSSVector         string
+	Remediation        string
 }
 
 type FindingFilter struct {
