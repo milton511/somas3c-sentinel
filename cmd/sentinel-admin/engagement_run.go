@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -45,6 +47,41 @@ func runEngagement(ctx context.Context, args []string) error {
 		return err
 	}
 	defer s.Close()
+
+	scopes, err := s.LoadApprovedScopesForEngagement(ctx, *engagementID)
+	if err != nil {
+		return fmt.Errorf("load approved scopes: %w", err)
+	}
+
+	scopeEntries := make([]map[string]string, 0, len(scopes))
+	for _, sc := range scopes {
+		scopeEntries = append(scopeEntries, map[string]string{
+			"kind":  sc.Kind(),
+			"value": sc.Value(),
+		})
+	}
+	scopeJSON, err := json.Marshal(scopeEntries)
+	if err != nil {
+		return fmt.Errorf("marshal approved scopes: %w", err)
+	}
+
+	if len(bytes.TrimSpace(findingsJSON)) > 0 {
+		var existing []json.RawMessage
+		if err := json.Unmarshal(findingsJSON, &existing); err != nil {
+			return fmt.Errorf("parse initial findings: %w", err)
+		}
+		var scopeRaw []json.RawMessage
+		if err := json.Unmarshal(scopeJSON, &scopeRaw); err != nil {
+			return fmt.Errorf("parse scope entries: %w", err)
+		}
+		existing = append(existing, scopeRaw...)
+		findingsJSON, err = json.Marshal(existing)
+		if err != nil {
+			return fmt.Errorf("marshal findings: %w", err)
+		}
+	} else {
+		findingsJSON = scopeJSON
+	}
 
 	r := &runner.Runner{
 		Store: s,
