@@ -42,6 +42,8 @@ func run(args []string) error {
 		switch args[1] {
 		case "create":
 			return createEngagement(ctx, args[2:])
+		case "activate":
+			return activateEngagement(ctx, args[2:])
 		case "run":
 			return runEngagement(ctx, args[2:])
 		default:
@@ -135,6 +137,7 @@ func run(args []string) error {
 func usage() error {
 	return errors.New(`Usage:
   sentinel-admin engagement create --name NAME --actor OPERATOR [--client CLIENT] [--purpose PURPOSE]
+  sentinel-admin engagement activate --id ID --actor OPERATOR
   sentinel-admin engagement run --engagement-id ID --initial-findings FILE [--max-iterations 10] [--planner-endpoint URL]
 
   sentinel-admin authorization add --engagement ID --document FILE --signed-by NAME --starts RFC3339 --expires RFC3339 --actor OPERATOR
