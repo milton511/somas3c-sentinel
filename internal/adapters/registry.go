@@ -1,0 +1,14 @@
+package adapters
+
+import "somas3c-sentinel/internal/store"
+
+// DefaultRegistry returns the default set of tool adapters keyed by adapter name.
+func DefaultRegistry(s *store.Store) map[string]Adapter {
+	return map[string]Adapter{
+		"nmap":   &NmapAdapter{Store: s, Ports: []int{80, 443, 8080, 8443}},
+		"httpx":  &HttpxAdapter{Store: s},
+		"ffuf":   &FfufAdapter{Store: s, Wordlist: ""},
+		"nuclei": &NucleiAdapter{Store: s, Severity: "low,medium,high,critical"},
+		"http":   &HTTPAdapter{Store: s, Signer: NoAuthSigner{}, Method: "GET", Endpoint: ""},
+	}
+}
