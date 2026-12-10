@@ -36,10 +36,17 @@ func run(args []string) error {
 
 	switch args[0] {
 	case "engagement":
-		if len(args) < 2 || args[1] != "create" {
+		if len(args) < 2 {
 			return usage()
 		}
-		return createEngagement(ctx, args[2:])
+		switch args[1] {
+		case "create":
+			return createEngagement(ctx, args[2:])
+		case "run":
+			return runEngagement(ctx, args[2:])
+		default:
+			return usage()
+		}
 
 	case "authorization":
 		if len(args) < 2 {
@@ -128,6 +135,7 @@ func run(args []string) error {
 func usage() error {
 	return errors.New(`Usage:
   sentinel-admin engagement create --name NAME --actor OPERATOR [--client CLIENT] [--purpose PURPOSE]
+  sentinel-admin engagement run --engagement-id ID --initial-findings FILE [--max-iterations 10] [--planner-endpoint URL]
 
   sentinel-admin authorization add --engagement ID --document FILE --signed-by NAME --starts RFC3339 --expires RFC3339 --actor OPERATOR
   sentinel-admin authorization approve --id AUTH_ID --actor APPROVER
