@@ -434,3 +434,47 @@ func (s *Store) Close() error {
 	}
 	return errors.Join(errs...)
 }
+
+// AppendToolAudit records a single tool-execution audit event. It opens a
+// write transaction and appends the event through the shared audit chain,
+// deriving the outcome from the tool's exit code.
+func (s *Store) AppendToolAudit(
+	ctx context.Context,
+	engagementID, taskID, toolName string,
+	exitCode int,
+	stdoutDigest string,
+	duration time.Duration,
+) error {
+	if err := requireText("tool name", toolName); err != nil {
+		return err
+	}
+
+	outcome := "succeeded"
+	if exitCode != 0 {
+		outcome = "failed"
+	}
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin tool audit transaction: %w", err)
+	}
+	defer tx.Rollback()
+
+	if err := appendAuditTx(
+		ctx, tx, engagementID, taskID, "system", "system",
+		"tool.audit", "tool_invocation", toolName, outcome,
+		map[string]any{
+			"tool_name":     toolName,
+			"exit_code":     exitCode,
+			"stdout_digest": stdoutDigest,
+			"duration_ms":   duration.Milliseconds(),
+		},
+	); err != nil {
+		return err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit tool audit: %w", err)
+	}
+	return nil
+}
