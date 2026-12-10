@@ -39,7 +39,8 @@ const systemPrompt = `You are the planning component of a security assessment en
 - "description" (string, required): a short description of the action.
 - "tool" (string, optional): the tool to use, e.g. "nmap", "nuclei", "ffuf".
 - "target" (string, optional): the target the action applies to.
-- "priority" (integer, optional): 1 (highest) to 5 (lowest).`
+- "priority" (integer, optional): 1 (highest) to 5 (lowest).
+You will be given a list of approved targets in the findings JSON. Every intent you return MUST use one of those exact target values in the target field. Never use a placeholder like "target" or "example.com" unless it appears in the approved list. If no targets are available, return an empty array [].`
 
 type chatMessage struct {
 	Role    string `json:"role"`
