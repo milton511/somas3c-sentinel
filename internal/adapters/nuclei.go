@@ -1,7 +1,6 @@
 package adapters
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -94,22 +93,26 @@ type nucleiFinding struct {
 }
 
 // ParseFindings decodes each nuclei JSON line from result.Stdout into a
-// FindingInput. Blank lines are skipped; a malformed line is an error.
+// FindingInput. Blank lines and non-JSON status lines (e.g. "[INF] No
+// results found") are skipped; a malformed JSON line is an error.
 func (a *NucleiAdapter) ParseFindings(engagementID, taskID string, result Result) ([]store.FindingInput, error) {
 	var findings []store.FindingInput
-	decoder := json.NewDecoder(bytes.NewReader(result.Stdout))
-	for decoder.More() {
-		var line nucleiFinding
-		if err := decoder.Decode(&line); err != nil {
+	for _, raw := range strings.Split(string(result.Stdout), "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" || !strings.HasPrefix(line, "{") {
+			continue
+		}
+		var f nucleiFinding
+		if err := json.Unmarshal([]byte(line), &f); err != nil {
 			return nil, fmt.Errorf("nuclei: parse finding: %w", err)
 		}
 		findings = append(findings, store.FindingInput{
 			EngagementID: engagementID,
 			TaskID:       taskID,
-			Title:        line.Info.Name,
-			Description:  line.Info.Description,
-			Severity:     line.Info.Severity,
-			CWE:          line.Info.Classification.CWE,
+			Title:        f.Info.Name,
+			Description:  f.Info.Description,
+			Severity:     f.Info.Severity,
+			CWE:          f.Info.Classification.CWE,
 		})
 	}
 	return findings, nil
